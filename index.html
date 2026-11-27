@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Ketan Catalog</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0b1f4d;--pink:#e6007e;--ink:#000;--bg:#fff;--line:#0b1f4d22;--soft:#f3f5fa}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,'Noto Sans Devanagari',system-ui,sans-serif;padding-bottom:76px}
+button,input,select{font:inherit}
+button{min-height:44px;border-radius:10px;border:2px solid var(--navy);background:#fff;color:var(--navy);font-weight:600;padding:0 14px;cursor:pointer}
+button.pri{background:var(--pink);border-color:var(--pink);color:#fff}
+button.navy{background:var(--navy);color:#fff}
+button:disabled{opacity:.45}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+input[type=search],input[type=number]{width:100%;min-height:44px;font-size:16px;border:2px solid var(--line);border-radius:10px;padding:0 12px}
+.hide{display:none!important}
+header{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header b{font-size:17px;flex:1}
+header small{opacity:.8}
+header button{min-height:34px;border-color:#fff;background:transparent;color:#fff;padding:0 10px;font-size:13px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;border-top:2px solid var(--navy);display:flex}
+nav button{flex:1;border:0;border-radius:0;min-height:64px;font-size:13px;line-height:1.2;background:#fff;color:var(--navy);position:relative}
+nav button.on{background:var(--navy);color:#fff}
+nav .dot{position:absolute;top:8px;right:18%;background:var(--pink);color:#fff;border-radius:99px;font-size:11px;padding:1px 6px}
+main{padding:12px 14px;max-width:1100px;margin:0 auto}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
+.chip{flex:none;min-height:36px;border-radius:99px;border:2px solid var(--navy);padding:0 12px;font-size:13px;background:#fff;color:var(--navy)}
+.chip.on{background:var(--navy);color:#fff}
+.seg{display:flex;border:2px solid var(--navy);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:38px;font-size:13px;padding:0 12px}
+.seg button.on{background:var(--pink);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}
+.card{border:2px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;position:relative}
+.card.sel{border-color:var(--pink);box-shadow:0 0 0 2px var(--pink)}
+.thumb{aspect-ratio:4/3;background:var(--soft);display:flex;align-items:center;justify-content:center;color:#0008;font-size:12px;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:contain;background:#fff}
+.card .meta{padding:6px 8px}
+.card .meta b{display:block;font-size:14px}
+.card .tick{position:absolute;top:6px;left:6px;width:30px;height:30px;border-radius:8px;border:2px solid #fff;background:#0006;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+.card.sel .tick{background:var(--pink)}
+.badge{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:1px 8px;white-space:nowrap}
+.st-READY{background:var(--navy);color:#fff}.st-PROCESSING,.st-PENDING{border:1.5px solid var(--pink);color:var(--pink)}
+.st-NO_PHOTO{background:var(--soft);color:#000a}.st-RATE_MISSING{background:#000;color:#fff}
+.st-NEEDS_REVIEW,.st-FAILED{background:var(--pink);color:#fff}
+.bar{position:fixed;left:0;right:0;bottom:64px;z-index:25;background:var(--pink);color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center}
+.bar b{flex:1}.bar button{border-color:#fff;background:#fff;color:var(--pink)}
+.sheet{position:fixed;inset:0;z-index:50;background:#0008;display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:#fff;width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
+.sheet h2{margin:0 0 4px;font-size:20px;color:var(--navy)}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:10px 0}
+.imgs figure{margin:0;border:2px solid var(--line);border-radius:10px;overflow:hidden}
+.imgs figure.sel{border-color:var(--pink)}
+.imgs img{width:100%;display:block;background:#fff}
+.imgs figcaption{font-size:11px;padding:3px 6px;color:#000a}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left}
+td.num,th.num{text-align:right}
+.warn{color:var(--pink);font-size:12px;font-weight:600}
+.box{border:2px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
+.acc summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--navy);cursor:pointer;border-bottom:1px solid var(--line)}
+.acc label{display:flex;gap:10px;align-items:center;min-height:42px;border-bottom:1px solid var(--soft);padding-left:6px}
+.acc input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.tile{border:2px solid var(--navy);border-radius:12px;padding:10px}
+.tile b{display:block;font-size:24px;color:var(--pink)}
+.toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:#000;color:#fff;padding:10px 16px;border-radius:10px;z-index:60;max-width:90vw}
+#login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--navy);color:#fff;padding:20px}
+#login h1{margin:0 0 4px;font-size:28px}
+.pin{display:flex;gap:10px;margin:18px 0}
+.pin span{width:46px;height:54px;border-radius:10px;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:26px}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:10px}
+.pad button{min-height:60px;font-size:22px;background:transparent;color:#fff;border-color:#ffffff66}
+.empty{padding:30px;text-align:center;color:#0009}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <h1>Ketan Catalog</h1>
+  <div>अपना PIN डालें / Enter your PIN</div>
+  <input id="pinIn" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="PIN"
+    style="margin:18px 0;width:200px;min-height:56px;font-size:28px;letter-spacing:14px;text-align:center;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff">
+  <div class="pad" id="pad"></div>
+  <p id="loginMsg" class="warn" style="color:#ff8ac4"></p>
+</section>
+
+<div id="app" class="hide">
+  <header><b>Ketan Catalog</b><small id="who"></small><button id="logoutBtn">Logout</button></header>
+
+  <!-- CATALOG -->
+  <main id="tab-cat">
+    <input type="search" id="q" placeholder="डिज़ाइन खोजें / Search design (e.g. PGLS 1030)">
+    <div class="chips" id="groupChips"></div>
+    <div class="row">
+      <div class="seg" id="bgSeg"><button data-v="grass" class="on">Grass</button><button data-v="white">White</button><button data-v="ai">AI</button></div>
+      <div class="seg" id="rateSeg"><button data-v="regular" class="on">Regular rate</button><button data-v="norate">No rate</button></div>
+      <button id="selModeBtn">चुनें / Select</button>
+    </div>
+    <div class="row" style="margin-top:6px;font-size:13px;color:#0009"><span id="catCount"></span>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="onlyPhoto" style="width:18px;height:18px;accent-color:#e6007e"> केवल फोटो वाले / With photo only</label></div>
+    <div class="grid" id="grid"></div>
+    <div id="more" class="empty"></div>
+  </main>
+
+  <!-- NET RATE -->
+  <main id="tab-net" class="hide">
+    <h2 style="color:#0b1f4d;margin:4px 0">नेट रेट इमेज बनवाएं / Net Rate Images</h2>
+    <div class="box">
+      <b>1. आइटम चुनें / Pick items</b>
+      <input type="search" id="nq" placeholder="खोजें / Search" style="margin-top:8px">
+      <div id="netPick" class="acc" style="max-height:340px;overflow:auto;margin-top:6px"></div>
+    </div>
+    <div class="box">
+      <b>2. नेट रेट डालें / Enter net rates</b> <span id="selCount" class="badge st-READY"></span>
+      <div id="netForm"></div>
+      <button class="pri" id="sendBtn" style="width:100%;margin-top:10px" disabled>एजेंट को भेजें / Send to agent</button>
+    </div>
+    <div class="box">
+      <div class="row"><b style="flex:1">मेरे बैच (7 दिन) / My batches (7 days)</b><button id="refreshReq">↻</button></div>
+      <div id="reqList"></div>
+    </div>
+  </main>
+
+  <!-- ADMIN -->
+  <main id="tab-admin" class="hide"><div id="adminBody" class="empty"><span class="spin"></span></div></main>
+
+  <div class="bar hide" id="shareBar"><b id="shareCount"></b><button id="shareBtn">WhatsApp पर भेजें / Share</button><button id="clearSel">✕</button></div>
+
+  <nav>
+    <button data-tab="cat" class="on">कैटलॉग<br>Catalog</button>
+    <button data-tab="net">नेट रेट इमेज<br>Net Rate</button>
+    <button data-tab="admin" id="navAdmin" class="hide">Admin</button>
+  </nav>
+</div>
+
+<div id="sheet" class="sheet hide"><div id="sheetBody"></div></div>
+
+<script>
+window.onerror = function (m, src, line) { var el = document.getElementById('loginMsg'); if (el) { el.style.color = '#ff8ac4'; el.textContent = 'Error: ' + m + ' (line ' + line + ')'; } };
+</script>
+<script>
+{
+// ───────── api: works inside Apps Script, or hosted elsewhere via the /exec URL ─────────
+const API_URL = 'https://script.google.com/a/macros/ketanaditya.com/s/AKfycbyQRu5M6ThwZn0xwYbWCouavL81-CCHUABj9FLs--67eNT0LROO9e-a33L9bp9h25fcxw/exec'; // used only when this page is opened outside Apps Script
+const api = (fn, ...args) => new Promise((res, rej) => {
+  if (window.google && google.script && google.script.run) {
+    google.script.run.withSuccessHandler(res).withFailureHandler(e => rej(new Error(e.message || e))).apiCall(fn, args);
+  } else {
+    fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn, args }) }).then(r => r.json())
+      .then(o => o.ok ? res(o.data) : rej(new Error(o.error)))
+      .catch(() => rej(new Error('सर्वर से नहीं जुड़ पाया। ऐप लिंक (/exec) से खोलें, या Deploy में Access = Anyone रखें / Cannot reach server: open the app link, or set Deploy access to Anyone')));
+  }
+});
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+                del: k => { try { localStorage.removeItem(k); } catch (e) {} } };
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); };
+const thumb = id => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w600`;
+const ST = { NO_PHOTO: 'No photo', PROCESSING: 'Processing…', READY: 'Ready', RATE_MISSING: 'Rate missing', NEEDS_REVIEW: 'Needs review', FAILED: 'Failed', PENDING: 'Pending', };
+const badge = s => `<span class="badge st-${esc(s)}">${esc(ST[s] || s)}</span>`;
+
+let S = { token: store.get('kc_token'), user: null, items: [], rules: null, group: 'ALL', bg: 'grass', rate: 'regular',
+          q: '', onlyPhoto: false, selMode: false, sel: new Set(), shown: 0, netSel: new Map(), reqs: [] };
+
+// ───────── login ─────────
+let pin = '';
+const pinIn = $('pinIn');
+const setPin = v => { pin = String(v).replace(/\D/g, '').slice(0, 4); pinIn.value = pin; if (pin.length === 4) doLogin(); };
+$('pad').innerHTML = [1,2,3,4,5,6,7,8,9,'⌫',0,'OK'].map(k => `<button type="button" data-k="${k}">${k}</button>`).join('');
+$('pad').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k;
+  if (k === '⌫') setPin(pin.slice(0, -1)); else if (k === 'OK') doLogin(); else setPin(pin + k);
+});
+pinIn.addEventListener('input', () => setPin(pinIn.value));
+pinIn.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+let busy = false;
+async function doLogin() {
+  if (busy) return;
+  if (pin.length !== 4) { $('loginMsg').textContent = '4 अंक डालें / Enter 4 digits'; return; }
+  busy = true; $('loginMsg').textContent = 'जाँच रहे हैं… / Checking…';
+  $('loginMsg').style.color = '#fff';
+  try { const r = await api('login', pin); S.token = r.token; store.set('kc_token', r.token); await start(); }
+  catch (e) { $('loginMsg').textContent = e.message; setPinSilent(''); }
+  busy = false;
+}
+const setPinSilent = v => { pin = v; pinIn.value = v; };
+$('logoutBtn').addEventListener('click', async () => { try { await api('logout', S.token); } catch (e) {} store.del('kc_token'); location.reload(); });
+
+async function start() {
+  try {
+    const b = await api('boot', S.token);
+    S.user = b.user; S.items = b.items; S.rules = b.rules;
+    $('login').classList.add('hide'); $('app').classList.remove('hide');
+    $('who').textContent = S.user.name;
+    if (S.user.role === 'ADMIN') $('navAdmin').classList.remove('hide');
+    renderChips(); renderGrid(true); renderNetPick(); loadReqs();
+  } catch (e) {
+    store.del('kc_token'); $('login').classList.remove('hide'); $('app').classList.add('hide');
+    $('loginMsg').textContent = /SESSION_EXPIRED/.test(e.message) ? 'फिर से PIN डालें / Enter PIN again' : 'Error: ' + e.message;
+  }
+}
+
+// ───────── tabs ─────────
+document.querySelector('nav').addEventListener('click', e => {
+  const b = e.target.closest('button[data-tab]'); if (!b) return;
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  ['cat', 'net', 'admin'].forEach(t => $('tab-' + t).classList.toggle('hide', t !== b.dataset.tab));
+  if (b.dataset.tab === 'admin') loadAdmin();
+  if (b.dataset.tab === 'net') loadReqs();
+  updateBar();
+});
+
+// ───────── catalog ─────────
+const groupsOf = () => ['ALL', ...Object.keys(S.rules.catalogGroups), 'Other'];
+function renderChips() {
+  $('groupChips').innerHTML = groupsOf().map(g => `<button class="chip ${g === S.group ? 'on' : ''}" data-g="${esc(g)}">${g === 'ALL' ? 'सभी / All' : esc(g)}</button>`).join('');
+}
+$('groupChips').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; S.group = b.dataset.g; renderChips(); renderGrid(true); });
+const segBind = (id, key) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  S[key] = b.dataset.v; [...$(id).children].forEach(x => x.classList.toggle('on', x === b)); renderGrid(true); });
+segBind('bgSeg', 'bg'); segBind('rateSeg', 'rate');
+let qT; $('q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { S.q = e.target.value.trim().toUpperCase(); renderGrid(true); }, 200); });
+$('onlyPhoto').addEventListener('change', e => { S.onlyPhoto = e.target.checked; renderGrid(true); });
+$('selModeBtn').addEventListener('click', () => { S.selMode = !S.selMode; if (!S.selMode) S.sel.clear();
+  $('selModeBtn').classList.toggle('navy', S.selMode); renderGrid(true); updateBar(); });
+
+/** The image to show for this item: chosen slot, else the available one. */
+function pickImg(it) {
+  const want = S.bg === 'ai' ? (S.rate === 'regular' ? 'ai_regular' : 'ai_net') : `${S.bg}_${S.rate}`;
+  if (it.im[want]) return [want, it.im[want]];
+  const alt = [`grass_${S.rate}`, `white_${S.rate}`, 'grass_regular', 'white_regular', 'grass_norate', 'white_norate', 'ai_regular'];
+  for (const s of alt) if (it.im[s]) return [s, it.im[s]];
+  return [null, null];
+}
+function filtered() {
+  return S.items.filter(i => (S.group === 'ALL' || i.cg === S.group) && (!S.q || i.a.includes(S.q) || i.k.includes(S.q.replace(/[^A-Z0-9]+/g, '_')))
+    && (!S.onlyPhoto || Object.keys(i.im).length));
+}
+const PAGE = 60; let list = [];
+function renderGrid(reset) {
+  if (reset) { list = filtered(); S.shown = 0; $('grid').innerHTML = ''; }
+  const part = list.slice(S.shown, S.shown + PAGE); S.shown += part.length;
+  $('grid').insertAdjacentHTML('beforeend', part.map(card).join(''));
+  $('catCount').textContent = `${list.length} डिज़ाइन / designs`;
+  $('more').textContent = S.shown < list.length ? 'और लोड हो रहे हैं… / Loading more…' : (list.length ? '' : 'कोई डिज़ाइन नहीं / No designs');
+}
+function card(i) {
+  const [slot, id] = pickImg(i);
+  return `<div class="card ${S.sel.has(i.k) ? 'sel' : ''}" data-k="${esc(i.k)}">
+    ${S.selMode && id ? `<div class="tick">${S.sel.has(i.k) ? '✓' : ''}</div>` : ''}
+    <div class="thumb">${id ? `<img loading="lazy" src="${thumb(id)}" alt="${esc(i.a)}">` : 'No photo / फोटो नहीं'}</div>
+    <div class="meta"><b>${esc(i.a)}</b>${badge(i.st)}</div></div>`;
+}
+new IntersectionObserver(es => { if (es[0].isIntersecting && S.shown < list.length) renderGrid(false); }).observe($('more'));
+$('grid').addEventListener('click', e => {
+  const c = e.target.closest('.card'); if (!c) return;
+  const it = S.items.find(x => x.k === c.dataset.k);
+  if (S.selMode) { if (!pickImg(it)[1]) return toast('फोटो नहीं है / No image');
+    S.sel.has(it.k) ? S.sel.delete(it.k) : S.sel.add(it.k); c.outerHTML = card(it); updateBar(); return; }
+  openItem(it);
+});
+function updateBar() {
+  const onCat = !$('tab-cat').classList.contains('hide');
+  $('shareBar').classList.toggle('hide', !(onCat && S.sel.size));
+  $('shareCount').textContent = `${S.sel.size} चुने / selected`;
+}
+$('clearSel').addEventListener('click', () => { S.sel.clear(); renderGrid(true); updateBar(); });
+$('shareBtn').addEventListener('click', () => shareIds([...S.sel].map(k => pickImg(S.items.find(x => x.k === k))[1]).filter(Boolean)));
+
+// ───────── share (full quality files → Android share sheet) ─────────
+async function shareIds(ids) {
+  if (!ids.length) return;
+  const btn = $('shareBtn'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+  try {
+    const files = [];
+    for (const id of ids) {
+      const r = await api('getImage', S.token, id);
+      const bin = atob(r.b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      files.push(new File([u], r.name, { type: r.mime }));
+    }
+    if (navigator.canShare && navigator.canShare({ files })) await navigator.share({ files });
+    else showSaveSheet(files);
+  } catch (e) { if (e.name !== 'AbortError') toast('Share नहीं हुआ / Share failed: ' + e.message); }
+  btn.disabled = false; btn.textContent = 'WhatsApp पर भेजें / Share';
+}
+/** Fallback when the share sheet is blocked: big images to long-press → Share / Save. */
+function showSaveSheet(files) {
+  openSheet(`<h2>इमेज को दबाकर रखें / Long-press to share</h2>
+    <p style="font-size:13px">यह फोन सीधे शेयर नहीं कर पा रहा। हर इमेज को दबाकर रखें → Share या Download.</p>
+    <div class="imgs">${files.map(f => `<figure><img src="${URL.createObjectURL(f)}"><figcaption>${esc(f.name)}</figcaption></figure>`).join('')}</div>
+    <button onclick="document.getElementById('sheet').classList.add('hide')" style="width:100%">बंद करें / Close</button>`);
+}
+
+// ───────── item sheet + raw upload ─────────
+function openSheet(html) { $('sheetBody').innerHTML = html; $('sheet').classList.remove('hide'); }
+$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('sheet').classList.add('hide'); });
+const SLOTN = { grass_regular: 'Grass · Regular', grass_norate: 'Grass · No rate', white_regular: 'White · Regular', white_norate: 'White · No rate', ai_regular: 'AI · Regular', ai_net: 'AI · Net' };
+function openItem(it) {
+  const imgs = Object.entries(it.im);
+  openSheet(`<h2>${esc(it.a)}</h2><div class="row">${badge(it.st)}<span style="font-size:13px;color:#0009">${esc(it.cg)} · ${esc(it.sg)}</span></div>
+    ${it.st === 'PROCESSING' ? '<p class="warn">नई इमेज बन रही हैं, तब तक पुरानी दिखेंगी / New images are being made; old ones stay until then.</p>' : ''}
+    <div class="imgs">${imgs.length ? imgs.map(([s, id]) => `<figure data-id="${esc(id)}"><img loading="lazy" src="${thumb(id)}"><figcaption>${SLOTN[s] || s}</figcaption></figure>`).join('') : '<div class="empty">अभी फोटो नहीं / No photo yet</div>'}</div>
+    ${imgs.length ? '<button id="shareAll" class="pri" style="width:100%">ये इमेज शेयर करें / Share these</button>' : ''}
+    <table><tr><th>Size</th><th class="num">Rate</th></tr>${it.sz.map(([s, r]) => `<tr><td>${esc(s)}</td><td class="num">${r == null ? '<span class="warn">Rate missing</span>' : esc(r) + '/-'}</td></tr>`).join('')}</table>
+    ${it.up ? `<p style="font-size:12px;color:#0009">Last upload: ${esc(it.up.by)} · ${esc(new Date(it.up.ts).toLocaleString('en-IN'))}</p>` : ''}
+    <div class="box"><b>नई रॉ फोटो / New raw photo</b>
+      <div class="row" style="margin-top:8px">
+        <label class="chip" style="display:flex;align-items:center">📷 Camera<input type="file" accept="image/*" capture="environment" id="camIn" class="hide"></label>
+        <label class="chip" style="display:flex;align-items:center">🖼 Gallery<input type="file" accept="image/*" id="galIn" class="hide"></label>
+      </div>
+      <div id="prev"></div></div>
+    <button onclick="document.getElementById('sheet').classList.add('hide')" style="width:100%;margin-top:8px">बंद करें / Close</button>`);
+  if ($('shareAll')) $('shareAll').onclick = () => shareIds(imgs.map(x => x[1]));
+  const pick = e => { const f = e.target.files[0]; if (!f) return;
+    if (f.size > 20 * 1048576) return toast('20 MB से बड़ी फोटो नहीं / Max 20 MB');
+    const url = URL.createObjectURL(f);
+    $('prev').innerHTML = `<img src="${url}" style="width:100%;border-radius:10px;margin:8px 0"><button class="pri" id="upBtn" style="width:100%">अपलोड करें / Upload</button>`;
+    $('upBtn').onclick = () => upload(it, f); };
+  $('camIn').onchange = pick; $('galIn').onchange = pick;
+}
+async function upload(it, f) {
+  const b = $('upBtn'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Uploading…';
+  try {
+    const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
+    await api('uploadRaw', S.token, it.k, b64, f.type || 'image/jpeg');
+    it.st = 'PROCESSING'; it.up = { by: S.user.name, ts: new Date().toISOString() };
+    toast('अपलोड हो गया, इमेज ~1 घंटे में बनेंगी / Uploaded — images ready within ~1 hour');
+    $('sheet').classList.add('hide'); renderGrid(true);
+  } catch (e) { toast(e.message); b.disabled = false; b.textContent = 'अपलोड करें / Upload'; }
+}
+
+// ───────── net rate: pick ─────────
+let nq = '';
+$('nq').addEventListener('input', e => { nq = e.target.value.trim().toUpperCase(); renderNetPick(); });
+function renderNetPick() {
+  const by = {};
+  S.items.filter(i => !nq || i.a.includes(nq)).forEach(i => (by[i.cg] = by[i.cg] || []).push(i));
+  $('netPick').innerHTML = Object.keys(by).sort().map(g => `<details ${nq ? 'open' : ''}><summary>${esc(g)} (${by[g].length})</summary>
+    ${by[g].slice(0, nq ? 60 : 400).map(i => `<label><input type="checkbox" data-k="${esc(i.k)}" ${S.netSel.has(i.k) ? 'checked' : ''}> ${esc(i.a)} ${i.rm ? '<span class="badge st-RATE_MISSING">no rate</span>' : ''}</label>`).join('')}</details>`).join('')
+    || '<div class="empty">कुछ नहीं मिला / Nothing found</div>';
+}
+$('netPick').addEventListener('change', e => {
+  const k = e.target.dataset.k; if (!k) return;
+  const it = S.items.find(x => x.k === k);
+  if (e.target.checked) {
+    const rule = (S.rules.catalogGroups[it.cg] || S.rules.default).backgrounds.filter(b => b !== 'AI');
+    S.netSel.set(k, { bgs: new Set(rule.length ? rule : ['GRASS']), net: Object.fromEntries(it.sz.map(([s]) => [s, ''])) });
+  } else S.netSel.delete(k);
+  renderNetForm();
+});
+function renderNetForm() {
+  $('selCount').textContent = `${S.netSel.size} items`;
+  $('netForm').innerHTML = [...S.netSel.entries()].map(([k, v]) => {
+    const it = S.items.find(x => x.k === k); const im = it.im.grass_norate || it.im.white_norate;
+    return `<div class="box" data-k="${esc(k)}">
+      <div class="row"><b style="flex:1">${esc(it.a)}</b>${im ? '' : '<span class="badge st-NO_PHOTO">no photo yet</span>'}
+        <button class="chip" data-rm="${esc(k)}">✕</button></div>
+      <div class="row" style="margin:6px 0">${['GRASS', 'WHITE'].map(b => `<button class="chip ${v.bgs.has(b) ? 'on' : ''}" data-bg="${b}">${b === 'GRASS' ? 'Grass' : 'White'}</button>`).join('')}</div>
+      <table><tr><th>Size</th><th class="num">Regular</th><th class="num">Net rate</th></tr>
+      ${it.sz.map(([s, r]) => { const n = v.net[s]; const hi = n && r != null && Number(n) > r;
+        return `<tr><td>${esc(s)}</td><td class="num">${r == null ? '—' : esc(r)}</td>
+        <td class="num"><input type="number" inputmode="numeric" min="1" data-s="${esc(s)}" value="${esc(n)}" style="max-width:110px">
+        ${hi ? '<div class="warn">Regular से ज़्यादा! / Higher than regular</div>' : ''}</td></tr>`; }).join('')}</table></div>`;
+  }).join('');
+  netValid();
+}
+function netValid() {
+  const ok = S.netSel.size && [...S.netSel.values()].every(v => v.bgs.size && Object.values(v.net).every(n => Number(n) > 0));
+  $('sendBtn').disabled = !ok;
+}
+$('netForm').addEventListener('click', e => {
+  const box = e.target.closest('[data-k]'); if (!box) return; const v = S.netSel.get(box.dataset.k);
+  if (e.target.dataset.rm) { S.netSel.delete(e.target.dataset.rm); renderNetPick(); return renderNetForm(); }
+  if (e.target.dataset.bg) { v.bgs.has(e.target.dataset.bg) ? v.bgs.delete(e.target.dataset.bg) : v.bgs.add(e.target.dataset.bg); renderNetForm(); }
+});
+$('netForm').addEventListener('change', e => {
+  const box = e.target.closest('[data-k]'); if (!box || !e.target.dataset.s) return;
+  const v = S.netSel.get(box.dataset.k), it = S.items.find(x => x.k === box.dataset.k);
+  v.net[e.target.dataset.s] = e.target.value;
+  const reg = (it.sz.find(z => z[0] === e.target.dataset.s) || [])[1];
+  const cell = e.target.parentElement; { const w = cell.querySelector('.warn'); if (w) w.remove(); }
+  if (e.target.value && reg != null && Number(e.target.value) > reg) cell.insertAdjacentHTML('beforeend', '<div class="warn">Regular से ज़्यादा! / Higher than regular</div>');
+  netValid();
+});
+$('netForm').addEventListener('input', e => { const box = e.target.closest('[data-k]'); if (!box || !e.target.dataset.s) return;
+  S.netSel.get(box.dataset.k).net[e.target.dataset.s] = e.target.value; netValid(); });
+$('sendBtn').addEventListener('click', async () => {
+  const b = $('sendBtn'); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+  try {
+    const items = [...S.netSel.entries()].map(([k, v]) => ({ key: k, bgs: [...v.bgs], net: Object.entries(v.net).map(([s, n]) => [s, Number(n)]) }));
+    const r = await api('createRequest', S.token, items);
+    toast(`बैच भेजा: ${r.id} / Batch sent`); S.netSel.clear(); renderNetPick(); renderNetForm(); loadReqs();
+  } catch (e) { toast(e.message); }
+  b.textContent = 'एजेंट को भेजें / Send to agent';
+});
+
+// ───────── net rate: my batches ─────────
+let poll;
+async function loadReqs() {
+  try { S.reqs = await api('myRequests', S.token); } catch (e) { return; }
+  const open = S.reqs.filter(r => r.status === 'PENDING' || r.status === 'PROCESSING').length;
+  const dot = document.querySelector('nav [data-tab=net] .dot'); if (dot) dot.remove();
+  if (open) document.querySelector('nav [data-tab=net]').insertAdjacentHTML('beforeend', `<span class="dot">${open}</span>`);
+  $('reqList').innerHTML = S.reqs.length ? S.reqs.map(r => `<div class="box">
+      <div class="row"><b style="flex:1">${esc(r.id)}</b>${badge(r.status)}</div>
+      <div style="font-size:12px;color:#0009">${esc(r.by)} · ${esc(new Date(r.ts).toLocaleString('en-IN'))} · ${r.items.length} items</div>
+      <div style="font-size:13px">${r.items.map(i => esc(i.alias) + ' (' + i.net.map(n => n.join(': ')).join(', ') + ')').join(' · ')}</div>
+      ${r.status === 'READY' ? `<button class="navy" data-open="${esc(r.id)}" style="margin-top:6px">इमेज देखें / View images (${(r.files || []).length})</button>` : ''}
+      ${r.note ? `<div class="warn">${esc(r.note)}</div>` : ''}</div>`).join('') : '<div class="empty">कोई बैच नहीं / No batches</div>';
+  clearTimeout(poll); if (open) poll = setTimeout(loadReqs, 60000);
+}
+$('refreshReq').addEventListener('click', loadReqs);
+$('reqList').addEventListener('click', async e => {
+  const id = e.target.dataset.open; if (!id) return;
+  const r = S.reqs.find(x => x.id === id);
+  openSheet(`<h2>${esc(r.id)}</h2><div id="netImgs" class="imgs"><span class="spin"></span></div>
+    <button class="pri" id="netShare" style="width:100%" disabled>चुनी हुई शेयर करें / Share selected</button>
+    <button onclick="document.getElementById('sheet').classList.add('hide')" style="width:100%;margin-top:8px">बंद करें / Close</button>`);
+  const chosen = new Set();
+  const figs = [];
+  for (const f of r.files || []) {
+    try { const d = await api('getImage', S.token, f.id);
+      figs.push(`<figure data-id="${esc(f.id)}"><img src="data:${esc(d.mime)};base64,${d.b64}"><figcaption>${esc(f.key)} · ${esc(f.bg)}</figcaption></figure>`);
+      $('netImgs').innerHTML = figs.join(''); } catch (err) {}
+  }
+  $('netImgs').onclick = ev => { const fg = ev.target.closest('figure'); if (!fg) return;
+    chosen.has(fg.dataset.id) ? chosen.delete(fg.dataset.id) : chosen.add(fg.dataset.id); fg.classList.toggle('sel'); $('netShare').disabled = !chosen.size; };
+  $('netShare').onclick = () => shareIds([...chosen]);
+});
+
+// ───────── admin ─────────
+async function loadAdmin() {
+  $('adminBody').innerHTML = '<span class="spin"></span>';
+  try {
+    const d = await api('adminData', S.token);
+    $('adminBody').className = '';
+    $('adminBody').innerHTML = `<div class="tiles">${Object.entries(d.counts).map(([k, v]) => `<div class="tile"><b>${v}</b>${esc(ST[k] || k)}</div>`).join('')}</div>
+      <div class="box"><b>Needs review / Failed</b>${d.review.length ? d.review.map(x => `<div class="row" style="border-bottom:1px solid var(--line);padding:6px 0"><span style="flex:1">${esc(x.a)} <small class="warn">${esc(x.note)}</small></span><button data-redo="${esc(x.k)}">Redo</button></div>`).join('') : '<div class="empty">सब ठीक / All good</div>'}</div>
+      <div class="box"><b>Rules: background per group</b><table>${Object.entries(d.rules.catalogGroups).map(([g, o]) => `<tr><td>${esc(g)}</td>
+        <td>${['GRASS', 'WHITE'].map(b => `<button class="chip ${o.backgrounds.includes(b) ? 'on' : ''}" data-rule="${esc(g)}" data-b="${b}">${b}</button>`).join(' ')}</td>
+        <td><button data-rebuild="${esc(g)}">Rebuild</button></td></tr>`).join('')}</table></div>
+      <div class="box row"><b style="flex:1">Product Master sync</b><button class="navy" id="syncBtn">Sync now</button></div>
+      <div class="box"><b>Rate missing (${d.rateMissing.length})</b><div style="font-size:13px">${d.rateMissing.slice(0, 200).map(x => esc(x.a)).join(', ')}</div></div>
+      <div class="box"><b>Log</b><table>${d.logs.map(l => `<tr><td style="white-space:nowrap;font-size:12px">${esc(new Date(l.ts).toLocaleString('en-IN'))}</td><td>${esc(l.type)}</td><td style="font-size:12px">${esc(l.by || l.key || l.id || l.requestId || '')}</td></tr>`).join('')}</table></div>`;
+    S.adminRules = d.rules;
+  } catch (e) { $('adminBody').textContent = e.message; }
+}
+$('adminBody').addEventListener('click', async e => {
+  const t = e.target;
+  try {
+    if (t.dataset.redo) { await api('redo', S.token, t.dataset.redo); toast('Queued'); loadAdmin(); }
+    if (t.dataset.rebuild && confirmTwice(t)) { const n = await api('rebuild', S.token, t.dataset.rebuild); toast(n + ' items queued'); }
+    if (t.dataset.rule) { const o = S.adminRules.catalogGroups[t.dataset.rule]; const set = new Set(o.backgrounds);
+      set.has(t.dataset.b) ? set.delete(t.dataset.b) : set.add(t.dataset.b); set.add('AI');
+      S.rules = await api('setRule', S.token, t.dataset.rule, [...set]); loadAdmin(); }
+    if (t.id === 'syncBtn') { t.innerHTML = '<span class="spin"></span>'; const r = await api('syncNow', S.token); toast(`+${r.added} new, ${r.changed} rate changes, ${r.moved} moved`); loadAdmin(); }
+  } catch (err) { toast(err.message); }
+});
+function confirmTwice(btn) { if (btn.dataset.armed) return true; btn.dataset.armed = 1; btn.textContent = 'Tap again'; setTimeout(() => { delete btn.dataset.armed; btn.textContent = 'Rebuild'; }, 3000); return false; }
+
+if (S.token) start(); else { $('login').classList.remove('hide'); pinIn.focus(); }
+}
+</script>
+</body>
+</html>
