@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Ketan Catalog</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+Devanagari:wght@400;600&family=Poppins:wght@500;700&family=Libre+Baskerville:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{--navy:#0b1f4d;--pink:#e6007e;--ink:#000;--bg:#fff;--line:#0b1f4d22;--soft:#f3f5fa}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -75,6 +75,11 @@ td.num,th.num{text-align:right}
 .pin span{width:46px;height:54px;border-radius:10px;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:26px}
 .pad{display:grid;grid-template-columns:repeat(3,76px);gap:10px}
 .pad button{min-height:60px;font-size:22px;background:transparent;color:#fff;border-color:#ffffff66}
+.live{position:fixed;left:8px;right:8px;bottom:72px;z-index:26;display:flex;flex-direction:column;gap:6px;max-width:720px;margin:0 auto}
+.job{background:#fff;border:2px solid var(--navy);border-radius:12px;padding:8px 10px;box-shadow:0 4px 14px #0003;font-size:13px}
+.job.err{border-color:var(--pink)}.job.ok{border-color:var(--navy);background:var(--navy);color:#fff}
+.job .row{gap:6px}.job b{flex:1}
+.prog{height:6px;background:var(--soft);border-radius:9px;overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--pink);transition:width .4s}
 .empty{padding:30px;text-align:center;color:#0009}
 .spin{display:inline-block;width:16px;height:16px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -121,7 +126,7 @@ td.num,th.num{text-align:right}
     <div class="box">
       <b>2. नेट रेट डालें / Enter net rates</b> <span id="selCount" class="badge st-READY"></span>
       <div id="netForm"></div>
-      <button class="pri" id="sendBtn" style="width:100%;margin-top:10px" disabled>एजेंट को भेजें / Send to agent</button>
+      <button class="pri" id="sendBtn" style="width:100%;margin-top:10px" disabled>इमेज बनाएं / Make images</button>
     </div>
     <div class="box">
       <div class="row"><b style="flex:1">मेरे बैच (7 दिन) / My batches (7 days)</b><button id="refreshReq">↻</button></div>
@@ -132,6 +137,7 @@ td.num,th.num{text-align:right}
   <!-- ADMIN -->
   <main id="tab-admin" class="hide"><div id="adminBody" class="empty"><span class="spin"></span></div></main>
 
+  <div class="live" id="live"></div>
   <div class="bar hide" id="shareBar"><b id="shareCount"></b><button id="shareBtn">WhatsApp पर भेजें / Share</button><button id="clearSel">✕</button></div>
 
   <nav>
@@ -166,11 +172,63 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = m => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); };
 const thumb = id => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w600`;
-const ST = { NO_PHOTO: 'No photo', PROCESSING: 'Processing…', READY: 'Ready', RATE_MISSING: 'Rate missing', NEEDS_REVIEW: 'Needs review', FAILED: 'Failed', PENDING: 'Pending', };
+const ST = { NO_PHOTO: 'No photo', PROCESSING: 'Processing…', READY: 'Ready', RATE_MISSING: 'Rate missing', NEEDS_REVIEW: 'Needs review', FAILED: 'Failed', PENDING: 'Pending', MAKING: 'Making…', QUEUED: 'In line', STARTING: 'Starting', RUNNING: 'Working', DONE: 'Done' };
 const badge = s => `<span class="badge st-${esc(s)}">${esc(ST[s] || s)}</span>`;
 
 let S = { token: store.get('kc_token'), user: null, items: [], rules: null, group: 'ALL', bg: 'grass', rate: 'regular',
           q: '', onlyPhoto: false, selMode: false, sel: new Set(), shown: 0, netSel: new Map(), reqs: [] };
+
+// ───────── Net Rate image drawn in the browser (same design as the agent skills) ─────────
+const PINK_N = 'rgb(200,30,90)', RED_N = 'rgb(176,20,32)';
+async function fontsReady() {
+  try { await Promise.all(['700 40px Poppins', '500 40px Poppins', '700 40px "Libre Baskerville"'].map(f => document.fonts.load(f))); } catch (e) {}
+}
+function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('image load failed')); im.src = src; }); }
+function pill(ctx, x, y, w, h, fill, stroke, lw) {
+  const r = h / 2; ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arc(x + w - r, y + r, r, -Math.PI / 2, Math.PI / 2);
+  ctx.lineTo(x + r, y + h); ctx.arc(x + r, y + r, r, Math.PI / 2, Math.PI * 1.5); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); if (stroke) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+/** bg: 'GRASS' | 'WHITE'; img: loaded No-rate image; L: item layout {grass:{...}, white:{...}}; net: [[size, rate], ...] */
+async function drawNet(img, L, bg, name, net) {
+  await fontsReady();
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0); x.textBaseline = 'alphabetic';
+  const txt = (t, px, py) => { const m = x.measureText(t); x.fillText(t, px, py + (m.fontBoundingBoxAscent || m.actualBoundingBoxAscent)); };
+  const W = c.width;
+  if (bg === 'GRASS') {
+    const g = (L && L.grass) || {}; const H0 = g.strip_y || Math.round(c.height - W * 0.17); const sh = g.strip_h || Math.round(W * 0.17);
+    const pinkH = Math.max(4, Math.floor(W / 260));
+    x.fillStyle = '#fff'; x.fillRect(0, H0 + pinkH, W, c.height - H0 - pinkH);
+    const center = (t, y, f, col) => { x.font = f; x.fillStyle = col; txt(t, (W - x.measureText(t).width) / 2, y); };
+    center(name.toUpperCase(), H0 + sh * 0.04, `700 ${Math.round(sh * 0.30)}px Poppins`, 'rgb(20,20,20)');
+    const line = net.map(([s, r]) => `${s} - ${r}/-`).join('     |     ');
+    let f2 = Math.round(sh * 0.24); x.font = `700 ${f2}px Poppins`;
+    while (x.measureText(line).width > W * 0.94 && f2 > 8) { f2 -= 2; x.font = `700 ${f2}px Poppins`; }
+    center(line, H0 + sh * 0.42, `700 ${f2}px Poppins`, PINK_N);
+    center('KETAN ADITYA TEXTILES', H0 + sh * 0.76, `500 ${Math.round(sh * 0.12)}px Poppins`, 'rgb(110,110,110)');
+    const bh = g.badge_h || Math.round(W * 0.068), m = g.margin || Math.round(W * 0.025);
+    x.font = `700 ${Math.round(bh * 0.5)}px Poppins`; const tw = x.measureText('NET RATE').width; const bw = tw + bh * 0.9;
+    pill(x, W - m - bw, m, bw, bh, PINK_N, '#fff', Math.max(2, Math.floor(bh / 22)));
+    x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText('NET RATE', W - m - bw + (bw - tw) / 2, m + bh / 2 + bh * 0.02);
+  } else {
+    const w = (L && L.white) || {}; const S = w.S || W;
+    const lines = net.map(([s, r]) => `Size - ${s} - ${r}`);
+    const lh = S * 0.064, left = S * 0.05, yLast = S * 0.905;
+    const ys = lines.map((_, i) => yLast - lh * (lines.length - 1 - i));
+    const oldTop = w.text_top || ys[0];
+    x.fillStyle = '#fff'; x.fillRect(0, Math.min(oldTop, ys[0]) - S * 0.01, S * 0.70, S - Math.min(oldTop, ys[0]) + S * 0.01);
+    x.font = `700 ${Math.round(S * 0.046)}px "Libre Baskerville"`; x.fillStyle = RED_N;
+    lines.forEach((t, i) => txt(t, left, ys[i]));
+    const maxw = Math.max(...lines.map(t => x.measureText(t).width)); const fh = S * 0.046 * 1.05;
+    const bh = S * 0.058; x.font = `700 ${Math.round(bh * 0.5)}px "Libre Baskerville"`; const tw = x.measureText('NET RATE').width; const bw = tw + bh * 0.9;
+    let bx = left + maxw + S * 0.03, by = (ys[0] + ys[ys.length - 1] + fh) / 2 - bh / 2;
+    if (bx + bw > S * 0.70) { bx = left; by = ys[0] - bh - S * 0.015; }
+    pill(x, bx, by, bw, bh, RED_N);
+    x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.fillText('NET RATE', bx + (bw - tw) / 2, by + bh / 2 + bh * 0.03);
+  }
+  return c.toDataURL('image/jpeg', 0.95);
+}
 
 // ───────── login ─────────
 let pin = '';
@@ -203,7 +261,7 @@ async function start() {
     $('login').classList.add('hide'); $('app').classList.remove('hide');
     $('who').textContent = S.user.name;
     if (S.user.role === 'ADMIN') $('navAdmin').classList.remove('hide');
-    renderChips(); renderGrid(true); renderNetPick(); loadReqs();
+    S.agentReady = b.agentReady; renderChips(); renderGrid(true); renderNetPick(); loadReqs(); resumeJobs();
   } catch (e) {
     store.del('kc_token'); $('login').classList.remove('hide'); $('app').classList.add('hide');
     $('loginMsg').textContent = /SESSION_EXPIRED/.test(e.message) ? 'फिर से PIN डालें / Enter PIN again' : 'Error: ' + e.message;
@@ -309,6 +367,7 @@ function openItem(it) {
   const imgs = Object.entries(it.im);
   openSheet(`<h2>${esc(it.a)}</h2><div class="row">${badge(it.st)}<span style="font-size:13px;color:#0009">${esc(it.cg)} · ${esc(it.sg)}</span></div>
     ${it.st === 'PROCESSING' ? '<p class="warn">नई इमेज बन रही हैं, तब तक पुरानी दिखेंगी / New images are being made; old ones stay until then.</p>' : ''}
+    ${it.note ? `<p class="warn">${esc(it.note)}</p>` : ''}
     <div class="imgs">${imgs.length ? imgs.map(([s, id]) => `<figure data-id="${esc(id)}"><img loading="lazy" src="${thumb(id)}"><figcaption>${SLOTN[s] || s}</figcaption></figure>`).join('') : '<div class="empty">अभी फोटो नहीं / No photo yet</div>'}</div>
     ${imgs.length ? '<button id="shareAll" class="pri" style="width:100%">ये इमेज शेयर करें / Share these</button>' : ''}
     <table><tr><th>Size</th><th class="num">Rate</th></tr>${it.sz.map(([s, r]) => `<tr><td>${esc(s)}</td><td class="num">${r == null ? '<span class="warn">Rate missing</span>' : esc(r) + '/-'}</td></tr>`).join('')}</table>
@@ -332,9 +391,10 @@ async function upload(it, f) {
   const b = $('upBtn'); b.disabled = true; b.innerHTML = '<span class="spin"></span> Uploading…';
   try {
     const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
-    await api('uploadRaw', S.token, it.k, b64, f.type || 'image/jpeg');
+    const r = await api('uploadRaw', S.token, it.k, b64, f.type || 'image/jpeg');
     it.st = 'PROCESSING'; it.up = { by: S.user.name, ts: new Date().toISOString() };
-    toast('अपलोड हो गया, इमेज ~1 घंटे में बनेंगी / Uploaded — images ready within ~1 hour');
+    trackJob(r.jobId, it.k, it.a);
+    toast('अपलोड हो गया — एजेंट इमेज बना रहा है / Uploaded — agent is making the images');
     $('sheet').classList.add('hide'); renderGrid(true);
   } catch (e) { toast(e.message); b.disabled = false; b.textContent = 'अपलोड करें / Upload'; }
 }
@@ -395,20 +455,41 @@ $('netForm').addEventListener('change', e => {
 $('netForm').addEventListener('input', e => { const box = e.target.closest('[data-k]'); if (!box || !e.target.dataset.s) return;
   S.netSel.get(box.dataset.k).net[e.target.dataset.s] = e.target.value; netValid(); });
 $('sendBtn').addEventListener('click', async () => {
-  const b = $('sendBtn'); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+  const b = $('sendBtn'); b.disabled = true;
+  const say = m => b.innerHTML = '<span class="spin"></span> ' + esc(m);
   try {
     const items = [...S.netSel.entries()].map(([k, v]) => ({ key: k, bgs: [...v.bgs], net: Object.entries(v.net).map(([s, n]) => [s, Number(n)]) }));
-    const r = await api('createRequest', S.token, items);
-    toast(`बैच भेजा: ${r.id} / Batch sent`); S.netSel.clear(); renderNetPick(); renderNetForm(); loadReqs();
+    say('Starting…');
+    const req = await api('createRequest', S.token, items);
+    const skipped = []; let done = 0; const total = req.items.reduce((n, it) => n + it.bgs.length, 0);
+    for (const it of req.items) {
+      for (const bg of it.bgs) {
+        say(`${it.alias} · ${bg === 'GRASS' ? 'Grass' : 'White'} (${done + 1}/${total})`);
+        const base = it.base[bg];
+        if (!base) { skipped.push(`${it.alias} ${bg}: no photo yet`); done++; continue; }
+        try {
+          const d = await api('getImage', S.token, base);
+          const img = await loadImg(`data:${d.mime};base64,${d.b64}`);
+          const url = await drawNet(img, it.layout, bg, it.alias, it.net);
+          await api('saveNetImage', S.token, req.id, it.key, bg, url.split(',')[1]);
+        } catch (err) { skipped.push(`${it.alias} ${bg}: ${err.message}`); }
+        done++;
+      }
+    }
+    const files = await api('finishRequest', S.token, req.id, skipped.join('; '));
+    if (skipped.length) toast('कुछ इमेज नहीं बनीं / Some skipped: ' + skipped.join(', '));
+    else toast(`✓ ${files.length} इमेज तैयार / images ready`);
+    S.netSel.clear(); renderNetPick(); renderNetForm(); await loadReqs();
+    const first = document.querySelector(`[data-open="${CSS.escape(req.id)}"]`); if (first) first.click();
   } catch (e) { toast(e.message); }
-  b.textContent = 'एजेंट को भेजें / Send to agent';
+  b.textContent = 'इमेज बनाएं / Make images'; netValid();
 });
 
 // ───────── net rate: my batches ─────────
 let poll;
 async function loadReqs() {
   try { S.reqs = await api('myRequests', S.token); } catch (e) { return; }
-  const open = S.reqs.filter(r => r.status === 'PENDING' || r.status === 'PROCESSING').length;
+  const open = S.reqs.filter(r => r.status === 'MAKING').length;
   const dot = document.querySelector('nav [data-tab=net] .dot'); if (dot) dot.remove();
   if (open) document.querySelector('nav [data-tab=net]').insertAdjacentHTML('beforeend', `<span class="dot">${open}</span>`);
   $('reqList').innerHTML = S.reqs.length ? S.reqs.map(r => `<div class="box">
@@ -417,7 +498,7 @@ async function loadReqs() {
       <div style="font-size:13px">${r.items.map(i => esc(i.alias) + ' (' + i.net.map(n => n.join(': ')).join(', ') + ')').join(' · ')}</div>
       ${r.status === 'READY' ? `<button class="navy" data-open="${esc(r.id)}" style="margin-top:6px">इमेज देखें / View images (${(r.files || []).length})</button>` : ''}
       ${r.note ? `<div class="warn">${esc(r.note)}</div>` : ''}</div>`).join('') : '<div class="empty">कोई बैच नहीं / No batches</div>';
-  clearTimeout(poll); if (open) poll = setTimeout(loadReqs, 60000);
+  
 }
 $('refreshReq').addEventListener('click', loadReqs);
 $('reqList').addEventListener('click', async e => {
@@ -438,27 +519,75 @@ $('reqList').addEventListener('click', async e => {
   $('netShare').onclick = () => shareIds([...chosen]);
 });
 
+// ───────── live jobs (agent progress, refreshed every 4 s) ─────────
+S.jobs = {}; try { S.jobs = JSON.parse(store.get('kc_jobs') || '{}'); } catch (e) {}
+const saveJobs = () => store.set('kc_jobs', JSON.stringify(S.jobs));
+function trackJob(id, key, alias) { S.jobs[id] = { id, key, alias, status: 'QUEUED', step: 'Sent', pct: 3 }; saveJobs(); renderLive(); schedulePoll(1500); }
+function resumeJobs() { if (Object.keys(S.jobs).length) { renderLive(); schedulePoll(500); } }
+let pollT;
+function schedulePoll(ms) { clearTimeout(pollT); pollT = setTimeout(pollNow, ms); }
+async function pollNow() {
+  const ids = Object.keys(S.jobs).filter(id => !S.jobs[id].closed); if (!ids.length) return;
+  try {
+    const r = await api('poll', S.token, ids, [...new Set(ids.map(id => S.jobs[id].key))]);
+    r.items.forEach(n => { const i = S.items.findIndex(x => x.k === n.k); if (i >= 0) S.items[i] = n; });
+    r.jobs.forEach(j => {
+      const was = S.jobs[j.id] || {};
+      Object.assign(S.jobs[j.id], j);
+      if (j.applied && !was.applied) {
+        if (j.status === 'DONE') toast(`✓ ${j.alias}: इमेज तैयार / images ready`);
+        else if (j.status === 'NEEDS_REVIEW') toast(`${j.alias}: कुछ इमेज जाँच में / some images need review`);
+        else if (j.status === 'FAILED') toast(`✕ ${j.alias}: ${j.error || 'failed'}`);
+        S.jobs[j.id].doneAt = Date.now();
+      }
+    });
+    saveJobs(); renderLive(); if (r.items.length) refreshCards(r.items.map(x => x.k));
+  } catch (e) { if (/SESSION_EXPIRED/.test(e.message)) return; }
+  // clear finished cards after 20 s
+  Object.values(S.jobs).forEach(j => { if (j.doneAt && Date.now() - j.doneAt > 20000 && j.status === 'DONE') delete S.jobs[j.id]; });
+  saveJobs(); renderLive();
+  if (Object.values(S.jobs).some(j => !j.applied)) schedulePoll(4000);
+}
+function refreshCards(keys) { keys.forEach(k => { const c = document.querySelector(`.card[data-k="${CSS.escape(k)}"]`); const it = S.items.find(x => x.k === k); if (c && it) c.outerHTML = card(it); }); }
+function renderLive() {
+  const js = Object.values(S.jobs);
+  $('live').innerHTML = js.map(j => {
+    const fail = j.status === 'FAILED', ok = j.applied && j.status === 'DONE';
+    return `<div class="job ${fail ? 'err' : ok ? 'ok' : ''}"><div class="row"><b>${esc(j.alias)}</b>${badge(j.applied && j.status === 'DONE' ? 'READY' : j.status)}
+      ${fail ? `<button class="chip" data-retry="${esc(j.id)}">Retry</button>` : ''}${j.applied ? `<button class="chip" data-close="${esc(j.id)}">✕</button>` : ''}</div>
+      <div>${esc(fail ? (j.error || j.step) : j.step || '')}</div>
+      ${j.applied ? '' : `<div class="prog"><i style="width:${Math.max(3, Math.min(100, j.pct || 0))}%"></i></div>`}</div>`;
+  }).join('');
+}
+$('live').addEventListener('click', async e => {
+  const t = e.target;
+  if (t.dataset.close) { delete S.jobs[t.dataset.close]; saveJobs(); renderLive(); }
+  if (t.dataset.retry) { try { const old = S.jobs[t.dataset.retry]; const id = await api('retryJob', S.token, t.dataset.retry); delete S.jobs[t.dataset.retry]; trackJob(id, old.key, old.alias); } catch (err) { toast(err.message); } }
+});
+
 // ───────── admin ─────────
 async function loadAdmin() {
   $('adminBody').innerHTML = '<span class="spin"></span>';
   try {
     const d = await api('adminData', S.token);
     $('adminBody').className = '';
-    $('adminBody').innerHTML = `<div class="tiles">${Object.entries(d.counts).map(([k, v]) => `<div class="tile"><b>${v}</b>${esc(ST[k] || k)}</div>`).join('')}</div>
+    $('adminBody').innerHTML = `${d.agentReady ? '' : '<div class="box warn">Agent 1 link not set: add AGENT1_FIRE_URL and AGENT1_TOKEN in Apps Script → Project Settings → Script properties. Until then jobs wait for the hourly sweep.</div>'}
+      <div class="box"><b>Agent jobs (latest 40)</b><table>${d.jobs.map(j => `<tr><td>${esc(j.alias)}</td><td>${badge(j.status)}</td><td style="font-size:12px">${esc(j.error || j.step)}</td><td style="font-size:12px;white-space:nowrap">${esc(new Date(j.updated).toLocaleString('en-IN'))}</td></tr>`).join('')}</table></div>
+      <div class="tiles">${Object.entries(d.counts).map(([k, v]) => `<div class="tile"><b>${v}</b>${esc(ST[k] || k)}</div>`).join('')}</div>
       <div class="box"><b>Needs review / Failed</b>${d.review.length ? d.review.map(x => `<div class="row" style="border-bottom:1px solid var(--line);padding:6px 0"><span style="flex:1">${esc(x.a)} <small class="warn">${esc(x.note)}</small></span><button data-redo="${esc(x.k)}">Redo</button></div>`).join('') : '<div class="empty">सब ठीक / All good</div>'}</div>
       <div class="box"><b>Rules: background per group</b><table>${Object.entries(d.rules.catalogGroups).map(([g, o]) => `<tr><td>${esc(g)}</td>
         <td>${['GRASS', 'WHITE'].map(b => `<button class="chip ${o.backgrounds.includes(b) ? 'on' : ''}" data-rule="${esc(g)}" data-b="${b}">${b}</button>`).join(' ')}</td>
         <td><button data-rebuild="${esc(g)}">Rebuild</button></td></tr>`).join('')}</table></div>
       <div class="box row"><b style="flex:1">Product Master sync</b><button class="navy" id="syncBtn">Sync now</button></div>
       <div class="box"><b>Rate missing (${d.rateMissing.length})</b><div style="font-size:13px">${d.rateMissing.slice(0, 200).map(x => esc(x.a)).join(', ')}</div></div>
-      <div class="box"><b>Log</b><table>${d.logs.map(l => `<tr><td style="white-space:nowrap;font-size:12px">${esc(new Date(l.ts).toLocaleString('en-IN'))}</td><td>${esc(l.type)}</td><td style="font-size:12px">${esc(l.by || l.key || l.id || l.requestId || '')}</td></tr>`).join('')}</table></div>`;
+      <div class="box"><b>Log</b><table>${d.logs.map(l => `<tr><td style="white-space:nowrap;font-size:12px">${esc(new Date(l.ts).toLocaleString('en-IN'))}</td><td>${esc(l.type)}</td><td style="font-size:12px">${esc([l.by, l.key, l.detail].filter(Boolean).join(' · '))}</td></tr>`).join('')}</table></div>`;
     S.adminRules = d.rules;
   } catch (e) { $('adminBody').textContent = e.message; }
 }
 $('adminBody').addEventListener('click', async e => {
   const t = e.target;
   try {
-    if (t.dataset.redo) { await api('redo', S.token, t.dataset.redo); toast('Queued'); loadAdmin(); }
+    if (t.dataset.redo) { const it = S.items.find(x => x.k === t.dataset.redo); const id = await api('redo', S.token, t.dataset.redo); trackJob(id, t.dataset.redo, it ? it.a : t.dataset.redo); loadAdmin(); }
     if (t.dataset.rebuild && confirmTwice(t)) { const n = await api('rebuild', S.token, t.dataset.rebuild); toast(n + ' items queued'); }
     if (t.dataset.rule) { const o = S.adminRules.catalogGroups[t.dataset.rule]; const set = new Set(o.backgrounds);
       set.has(t.dataset.b) ? set.delete(t.dataset.b) : set.add(t.dataset.b); set.add('AI');
